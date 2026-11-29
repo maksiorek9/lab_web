@@ -1,0 +1,193 @@
+openapi: 3.0.3
+info:
+  title: Users API
+  version: 1.0.0
+servers:
+  - url: http://localhost:5000
+
+paths:
+  /users:
+    get:
+      tags: [users]
+      summary: Список пользователей
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 10 }
+        - name: age_gt
+          in: query
+          schema: { type: integer }
+        - name: search
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+    post:
+      tags: [users]
+      summary: Создать пользователя
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserInput"
+            example:
+              name: Anna
+              email: anna@example.com
+              age: 25
+      responses:
+        "201":
+          description: Пользователь создан
+          headers:
+            Location:
+              schema: { type: string, example: /users/1 }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /users/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: integer, minimum: 1 }
+    get:
+      tags: [users]
+      summary: Получить пользователя по id
+      responses:
+        "200":
+          description: Пользователь найден
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags: [users]
+      summary: Обновить пользователя
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserInput"
+      responses:
+        "200":
+          description: Пользователь обновлён
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      tags: [users]
+      summary: Удалить пользователя
+      responses:
+        "204":
+          description: Пользователь удалён
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+components:
+  schemas:
+    UserInput:
+      type: object
+      required: [name, email]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 50
+          example: Anna
+        email:
+          type: string
+          format: email
+          example: anna@example.com
+        age:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 150
+          example: 25
+    User:
+      type: object
+      required: [id, name, email, created_at]
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Anna
+        email:
+          type: string
+          format: email
+          example: anna@example.com
+        age:
+          type: integer
+          nullable: true
+          example: 25
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-11-14T10:00:00+00:00"
+    UserList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/User"
+        total: { type: integer, example: 3 }
+        page: { type: integer, example: 1 }
+        page_size: { type: integer, example: 10 }
+        pages: { type: integer, example: 1 }
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            status: { type: integer, example: 404 }
+            message: { type: string, example: user 999 not found }
+
+  responses:
+    BadRequest:
+      description: Ошибка валидации
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: Не найдено
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Conflict:
+      description: Email уже существует
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
